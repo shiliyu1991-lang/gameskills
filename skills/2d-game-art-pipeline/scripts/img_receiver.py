@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Local HTTP relay for saving AI-generated images from browser tabs (bypasses page CSP blocking fetch to localhost).
 
+Author: shiliyu (https://github.com/shiliyu1991-lang/gameskills)
+License: MIT
+
 Usage:
   python img_receiver.py --out art_raw --port 8765
 

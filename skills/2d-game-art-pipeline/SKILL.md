@@ -10,6 +10,11 @@ description: >-
   hot-patch 2D game sprites, monster walk cycles, skill VFX, UI kits, seamless maps, or
   audit mini-game art package sizes. Do NOT use for 3D modeling, skeletal rigging (Spine/Live2D),
   or standard React/Web UI design.
+license: MIT
+metadata:
+  author: shiliyu
+  version: "1.0.0"
+  repository: https://github.com/shiliyu1991-lang/gameskills
 ---
 
 # 2D Game AI Art Pipeline

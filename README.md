@@ -8,6 +8,7 @@
 [简体中文](#-简体中文) · [English](#-english)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Author: shiliyu](https://img.shields.io/badge/Author-shiliyu-orange.svg)](https://github.com/shiliyu1991-lang)
 [![Agent Skills Standard](https://img.shields.io/badge/Standard-Agent%20Skills%20(SKILL.md)-blue.svg)](#)
 
 </div>
@@ -125,13 +126,20 @@ python skills/2d-game-art-pipeline/scripts/img_receiver.py --out art_raw --port 
 ```text
 gameskills/
 ├── README.md                        # 中英文双语主页与技能索引
-├── LICENSE                          # MIT 开源协议
+├── CITATION.cff                     # 标准引用元数据（GitHub Cite 按钮）
+├── LICENSE                          # MIT 开源协议（Copyright shiliyu）
 └── skills/
     └── <skill-name>/
-        ├── SKILL.md                 # 必填：YAML frontmatter + 精炼 SOP
+        ├── SKILL.md                 # 必填：YAML frontmatter（含作者与版本元数据）+ 精炼 SOP
         ├── references/              # 可选：按需加载的详细规范与模板
         └── scripts/                 # 可选：通用可执行辅助脚本
 ```
+
+### 👤 作者与署名说明
+
+- **原创作者**：**shiliyu**（[@shiliyu1991-lang](https://github.com/shiliyu1991-lang)）
+- **开源协议**：[MIT License](./LICENSE) — 欢迎自由使用、修改与再分发，但请保留原作者 `shiliyu` 的版权声明与本仓库出处（`https://github.com/shiliyu1991-lang/gameskills`）。
+- **引用方式**：可点击 GitHub 右侧栏 **“Cite this repository”**（由 [`CITATION.cff`](./CITATION.cff) 生成）一键复制规范引用。
 
 ---
 
@@ -238,6 +246,8 @@ python skills/2d-game-art-pipeline/scripts/img_receiver.py --out art_raw --port 
 
 ---
 
-### License
+### Author, Citation & License
 
-[MIT](./LICENSE)
+- **Author**: **shiliyu** ([@shiliyu1991-lang](https://github.com/shiliyu1991-lang))
+- **Citation**: Click **"Cite this repository"** in the GitHub sidebar (powered by [`CITATION.cff`](./CITATION.cff)), or credit `shiliyu — https://github.com/shiliyu1991-lang/gameskills` when reusing or adapting these skills.
+- **License**: [MIT](./LICENSE) © 2026 shiliyu

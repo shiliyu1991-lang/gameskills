@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "GameSkills: Battle-tested Agent Skills for 2D & Indie Game Development"
+message: "If you use or adapt skills from this repository, please cite it using the metadata below."
+type: software
+authors:
+  - name: "shiliyu"
+    alias: "shiliyu1991-lang"
+    website: "https://github.com/shiliyu1991-lang"
+repository-code: "https://github.com/shiliyu1991-lang/gameskills"
+url: "https://github.com/shiliyu1991-lang/gameskills"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-01"
+keywords:
+  - agent-skills
+  - game-development
+  - 2d-game
+  - sprite-atlas
+  - cocos-creator
+  - ai-art-pipeline

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """General-purpose 2D Game AI Art Pipeline Toolkit.
 
+Author: shiliyu (https://github.com/shiliyu1991-lang/gameskills)
+License: MIT
+
 Supports both Python import and CLI subcommands:
   - cut           : White/black background removal, slicing (components/columns/grid), alignment, post-FX, QA sheet
   - seamless      : Half-offset cross-fade seamless ground tile + desaturation/brightness tuning
