@@ -30,6 +30,7 @@
 | Skill 名称 | 目录 | 核心用途 | 推荐 AI 模型 / 能力要求 | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
 | **`2d-game-art-pipeline`** | [`skills/2d-game-art-pipeline`](./skills/2d-game-art-pipeline) | 2D 游戏端到端 AI 美术生产管线：画风锁定拼板生图、白底去白晕 / 黑底发光 VFX 透明提取、多策略拆图对齐、无缝地图处理、Shelf/Skyline 256 色图集打包、保 UUID 无损热补丁 | **编排/质检**：多模态强工具模型（Gemini Pro / Claude Sonnet·Opus / GPT-5）<br>**生图**：Gemini 原生生图 / GPT Image | ✅ 已发布 |
+| **`2d-sprite-anim-forge`** | [`skills/2d-sprite-anim-forge`](./skills/2d-sprite-anim-forge) | 2D 角色/怪物多动作动画锻造管线：主立绘锚定与定向修图、加权 YCbCr 色键软抠去溢色、切前越界检查与谷底防截断切帧、跨动作统一缩放与躯干锚点锁定、OKLab 分带跨帧锁色防闪烁、循环择优与打击帧重定时、平涂转真 Hi-Bit 像素与换色变体、全套动效 QA（GIF/洋葱皮/双底/排队）及 Cocos 精简导出 | **编排/质检**：多模态强工具模型（Gemini Pro / Claude Sonnet·Opus / GPT-5）<br>**生图**：Gemini / GPT Image（可选接入图生视频片段） | ✅ 已发布 |
 
 > 更多游戏开发 Skill 规划中，欢迎 Star / Watch 跟踪后续更新。
 
@@ -118,6 +119,72 @@ python skills/2d-game-art-pipeline/scripts/art_kit.py patch-insert battle.png ba
 
 # 7. 启动本地中继服务接收网页端 AI 导出的原图（绕过 CSP）
 python skills/2d-game-art-pipeline/scripts/img_receiver.py --out art_raw --port 8765
+```
+
+---
+
+### 2. `2d-sprite-anim-forge`（2D 角色多动作动画锻造管线）
+
+#### 用途
+专注于解决 AI 生成多动作角色/怪物序列帧中的**粉/绿边溢色、兵器被切断、换动作忽大忽小、帧间色飘闪烁、打击节奏拖沓**五大核心痛点，面向 **Cocos Creator 2.x/3.x、微信小游戏** 及主流 2D 引擎精简打造，可与 `2d-game-art-pipeline` 无缝衔接：
+- **Master Still 主立绘锚定 & “唯一改动”修图法**：先审定一张 `master_rgba.png` 锁定角色比例、朝向与主色，微调采用“仅改一处”的定向修图模板，彻底告别抽卡翻车（[`references/master-and-prompts.md`](./skills/2d-sprite-anim-forge/references/master-and-prompts.md)）。
+- **加权 YCbCr 软抠图与自适应去溢色 (`key`)**：自动边环估色抵御 AI/视频底色漂移，解算平滑边缘 Alpha 并保持亮度守恒局部去溢色，支持 `--protect-color` 保护紫/绿装备不被挖穿，自动生成黑白双底边检图。
+- **切前越界检查 & 跨动作统一缩放 (`spill` / `slice`)**：切图前标红越界兵器/翅膀，切帧自动寻找空白谷底避开武器尖端，按躯干核心列对齐水平中心（抗挥剑偏移），并把 `scale_profile.json` 复用到 `idle/walk/attack/hit/die` 所有动作。
+- **OKLab 5 分带跨帧锁色 (`color-lock`)**：按脚到头 5 个重叠高度带学习主立绘色簇，只拉齐色度 `(a, b)`、100% 锁定明度 `L` 和 Alpha，叠加静止像素时序平滑，显著消除帧间色飘与闪烁。
+- **循环择优 & 慢动作打击帧重定时 (`loop`)**：自动从多帧序列（或可选 `--from-video` 视频片段）中挑出接缝最顺滑的步态循环，或基于运动能量裁掉静帧停顿、把打击高潮帧精准钉在目标时刻并输出小游戏友好的 `6–8` 帧。
+- **平涂转真 Hi-Bit 像素 & 一键章节换色 (`hibit`)**：K-Means++ 共享色板 + 多数投票降采样 + 帧间滞回防闪烁 + 保护眼睛高光 + 自动主色暗描边 + 100% 二值透明，并支持 `--recolor-hue` 一键派生章节/精英换皮。
+- **双轨动效 QA & Cocos 精简导出 (`qa` / `lineup` / `export`)**：一次产出 Contact Sheet、动图 GIF、洋葱皮图、黑白双底边检图与多角色身高排队标尺图（[`references/animation-qa-guide.md`](./skills/2d-sprite-anim-forge/references/animation-qa-guide.md)），并导出 256 色精灵表、Cocos `.plist`、保 UUID `.plist.meta` 与通用 `anim_manifest.json`。
+- **自带独立单文件工具**：[`scripts/sprite_forge.py`](./skills/2d-sprite-anim-forge/scripts/sprite_forge.py)（内置 9 个子命令，仅需 `Pillow + numpy`，`scipy` 与 `ffmpeg` 可选）。
+
+#### 与 `2d-game-art-pipeline` 如何分工？
+- **`2d-game-art-pipeline`**：适合静态角色/道具、简易 3 帧行走、纯黑底发光特效、九宫格 UI、无缝地表、大合图装箱与既有图集保 UUID 热补丁。
+- **`2d-sprite-anim-forge`**：适合多动作角色/怪物序列帧（`3x3` / `2x4` / `6–12` 帧）、洋红/绿幕软抠去溢色、跨动作统一缩放与脚底基线锁定、OKLab 帧间锁色、循环/打击帧重定时、真 Hi-Bit 像素化与动效可视化质检。
+
+#### 安装方式
+```bash
+npx skills add shiliyu1991-lang/gameskills --skill 2d-sprite-anim-forge
+pip install pillow numpy   # 可选：scipy（加速连通域）、ffmpeg（仅 --from-video 需要）
+```
+
+#### 用法示例
+
+**方式 A：在 AI Agent 对话中直接触发**
+- “帮我对这张洋红底 3×3 英雄动作图做软抠图（保护紫色腰带），先查兵器有没有跨格线，按躯干中心和统一比例切帧，再对照 `master_rgba.png` 做 OKLab 锁色并生成 Contact Sheet 和洋葱皮图验收。”
+- “把这组慢动作攻击帧按运动能量压成 7 帧 560ms 的爽快一击（打击帧钉在 40% 位置带顿帧），导出 256 色 Cocos `.plist` 和 `anim_manifest.json`。”
+- “把这组平涂行走帧转成 64px、16 色自动主色描边的真 Hi-Bit 像素动画，再顺手偏移色相派生一套第 2 章精英怪变体。”
+
+**方式 B：直接命令行调用内置工具 `sprite_forge.py`**
+```bash
+# 1. 色键软抠图 + 黑白双底边检图（可保护紫色装备不被误伤）
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py key raw_sheet.png work/sheet_rgba.png \
+  --key auto --protect-color "#8e44ad" --qa-img work/edge_check.png
+
+# 2. 切前越界检查 → 谷底防截断切帧 + 保存角色统一缩放 Profile
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py spill work/sheet_rgba.png --rows 3 --cols 3 --out-img work/spill.png
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py slice work/sheet_rgba.png work/frames/ \
+  --rows 3 --cols 3 --target-height 180 --canvas auto --align bottom --root-x torso \
+  --write-profile work/hero_profile.json --preview work/slice_preview.png
+
+# 3. OKLab 5 分带跨帧锁色消除闪烁
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py color-lock work/frames/ work/locked/ \
+  --master work/master_rgba.png --loop
+
+# 4. 步态循环择优 或 慢动作攻击一键重定时（打击高潮帧精准对齐）
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py loop work/raw_atk/ work/atk_retimed/ \
+  --mode oneshot --target-frames 7 --duration-ms 560 --hit-frac 0.40 --hit-hold-ms 80 --gif work/atk.gif
+
+# 5. 平涂转真 Hi-Bit 像素动画（共享调色板 + 自动主色 1px 描边）
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py hibit work/locked/ work/pixel_walk/ \
+  --height 64 --colors 16 --outline auto --loop --save-palette work/hero_pal.json --preview work/pixel_qa.png
+
+# 6. 一键产出全套动效 QA（contact/gif/onion/edge_check）与全角色身高排队图
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py qa work/locked/ work/qa_walk/ --fps 10 --key magenta
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py lineup work/cast_lineup.png \
+  --items "hero=work/locked/frame_00.png,mob=work/mob/frame_00.png,boss=work/boss/frame_00.png"
+
+# 7. 导出 256 色压缩精灵表 + Cocos .plist / 保 UUID .plist.meta + anim_manifest.json
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py export work/locked/ dist/hero_walk/ hero_walk \
+  --fps 10 --loop cycle --anchor bottom-center --quantize --plist --meta dist/hero_walk/hero_walk.plist.meta
 ```
 
 ---

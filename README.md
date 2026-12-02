@@ -30,6 +30,7 @@ Compatible with **Antigravity, Claude Code, Cursor, Gemini CLI, Codex**, and any
 | Skill | Path | Purpose | Recommended AI Models | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **`2d-game-art-pipeline`** | [`skills/2d-game-art-pipeline`](./skills/2d-game-art-pipeline) | End-to-end 2D game AI art pipeline: style-locked sprite sheets, white-bg anti-halo matting, black-bg luminous VFX alpha extraction, multi-strategy slicing & alignment, seamless maps, 256-color Shelf/Skyline atlas packing, and UUID-preserving non-destructive atlas patching | **Orchestration & QA**: Multimodal strong tool-use models (Gemini Pro / Claude Sonnet·Opus / GPT-5)<br>**Image Gen**: Gemini native image gen / GPT Image | ✅ Available |
+| **`2d-sprite-anim-forge`** | [`skills/2d-sprite-anim-forge`](./skills/2d-sprite-anim-forge) | Multi-action 2D character & monster animation forge: master-still anchoring, weighted-YCbCr soft-matte chroma keying (magenta/green/blue anti-spill), pre-slice spill checks & gutter slicing with cross-action unified scale profiles, OKLab 5-band color locking, gait loop selection & one-shot hit retiming, true hi-bit pixelization & palette recoloring, full visual QA (GIF/onion-skin/edge/lineup), and compact Cocos `.plist` / manifest export | **Orchestration & QA**: Multimodal strong tool-use models (Gemini Pro / Claude Sonnet·Opus / GPT-5)<br>**Image Gen**: Gemini / GPT Image (optional I2V clip input) | ✅ Available |
 
 > More game development skills are on the way — feel free to Star / Watch this repository for updates.
 
@@ -115,6 +116,72 @@ python skills/2d-game-art-pipeline/scripts/art_kit.py patch-insert battle.png ba
 
 # 7. Launch local CSP-bypass image relay for web AI art exports
 python skills/2d-game-art-pipeline/scripts/img_receiver.py --out art_raw --port 8765
+```
+
+---
+
+### 2. `2d-sprite-anim-forge`
+
+#### Purpose
+Dedicated to **consistent, jitter-free multi-action 2D character & monster animations** (pairs directly with `2d-game-art-pipeline` for full atlas packing and UUID-preserving hot-patching):
+- **Master Still & Single-Change Edits**: Anchors every action and cast member to one approved `master_rgba.png` ([`references/master-and-prompts.md`](./skills/2d-sprite-anim-forge/references/master-and-prompts.md)) and uses surgical `"THE ONLY CHANGE"` edits instead of blind re-rolls.
+- **Weighted-YCbCr Soft-Matte Chroma Keying (`key`)**: Auto-estimates drifted AI/video backdrops from the border ring, solves smooth edge alpha via interior foreground candidates, applies luma-preserving adaptive despill without damaging purple/green outfits (`--protect-color`), and outputs a side-by-side light/dark edge check image.
+- **Pre-Slice Spill Check & Cross-Action Unified Scale (`spill` / `slice`)**: Detects weapons/wings crossing nominal grid lines, shifts cuts into blank valleys, locks horizontal torso-core center (immune to outstretched weapons), and shares one `scale_profile.json` across `idle`, `walk`, `attack`, `hit`, and `die`.
+- **OKLab Height-Banded Color Lock (`color-lock`)**: Eliminates frame-to-frame color shimmer across 5 overlapping vertical body bands while strictly preserving lightness `L` and alpha.
+- **Loop Selection & One-Shot Hit Retiming (`loop`)**: Finds lowest-seam walk/run cycles or cuts slow-motion attack holds to snappy `6–8` frame mini-game timing with pinned hit frames (supports frame folders or optional `--from-video` when `ffmpeg` is installed).
+- **True Hi-Bit Pixelization & Variant Recoloring (`hibit`)**: Converts flat cel-shaded art into crisp binary-alpha pixel sprites (K-Means++ shared palette, majority-vote downscale, temporal hysteresis, eye-safe despeckle, auto-tinted 1px outline) and generates hue-shifted elite/chapter skins.
+- **Dual Numeric + Visual QA & Compact Export (`qa` / `lineup` / `export`)**: Produces labeled contact sheets, GIFs, onion-skin overlays, dual-backdrop edge checks, cast height lineups ([`references/animation-qa-guide.md`](./skills/2d-sprite-anim-forge/references/animation-qa-guide.md)), and 256-color Cocos format=2 `.plist` + UUID-preserving `.plist.meta` + universal `anim_manifest.json`.
+- **Bundled Standalone Script**: [`scripts/sprite_forge.py`](./skills/2d-sprite-anim-forge/scripts/sprite_forge.py) (9 subcommands, pure Python + Pillow + NumPy; `scipy` & `ffmpeg` optional).
+
+#### When to Use Which Skill
+- **`2d-game-art-pipeline`**: Static sprites, 3-frame simple walks, pitch-black glowing VFX, 9-slice UI kits, seamless ground maps, full Shelf/Skyline atlas packing, and UUID-preserving hot-patches.
+- **`2d-sprite-anim-forge`**: Multi-action character/monster animation sheets (`3x3`, `2x4`, `6–12` frames), chroma-keyed soft matting, cross-action unified scale/baseline locking, OKLab frame color-locking, loop/hit retiming, true hi-bit pixelization, and animation visual QA.
+
+#### Installation
+```bash
+npx skills add shiliyu1991-lang/gameskills --skill 2d-sprite-anim-forge
+pip install pillow numpy   # optional: scipy (faster labeling), ffmpeg (only for --from-video)
+```
+
+#### Usage
+
+**Option A — Natural Language in Your AI Coding Agent**
+- *"Soft-matte key this magenta 3x3 hero sheet while protecting the purple sash, run a spill check, slice with a shared torso-centered scale profile, color-lock against `master_rgba.png`, and show me the QA contact sheet and onion-skin."*
+- *"Retime this slow-motion attack sequence into a snappy 7-frame 560ms one-shot with the hit pinned at 40%, then export a 256-color Cocos `.plist` and `anim_manifest.json`."*
+- *"Convert these flat cel-shaded walk frames into 64px true hi-bit pixel art with a shared 16-color palette and auto-tinted outline, then generate a hue-shifted Chapter 2 elite variant."*
+
+**Option B — Direct CLI Usage (`sprite_forge.py`)**
+```bash
+# 1. Soft-matte chroma key + light/dark edge QA (protecting purple outfit swatches)
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py key raw_sheet.png work/sheet_rgba.png \
+  --key auto --protect-color "#8e44ad" --qa-img work/edge_check.png
+
+# 2. Check cell-line spills, then valley-slice & save character scale_profile.json
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py spill work/sheet_rgba.png --rows 3 --cols 3 --out-img work/spill.png
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py slice work/sheet_rgba.png work/frames/ \
+  --rows 3 --cols 3 --target-height 180 --canvas auto --align bottom --root-x torso \
+  --write-profile work/hero_profile.json --preview work/slice_preview.png
+
+# 3. OKLab 5-band color lock against keyed master
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py color-lock work/frames/ work/locked/ \
+  --master work/master_rgba.png --loop
+
+# 4. Select cleanest walk cycle OR retime slow-motion attack with pinned hit frame
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py loop work/raw_atk/ work/atk_retimed/ \
+  --mode oneshot --target-frames 7 --duration-ms 560 --hit-frac 0.40 --hit-hold-ms 80 --gif work/atk.gif
+
+# 5. Convert flat art to true hi-bit pixel art (+ optional hue-shifted elite variant)
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py hibit work/locked/ work/pixel_walk/ \
+  --height 64 --colors 16 --outline auto --loop --save-palette work/hero_pal.json --preview work/pixel_qa.png
+
+# 6. Run full QA bundle (contact.png, preview.gif, onion.png, edge_check.png, qa_report.json) & cast lineup
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py qa work/locked/ work/qa_walk/ --fps 10 --key magenta
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py lineup work/cast_lineup.png \
+  --items "hero=work/locked/frame_00.png,mob=work/mob/frame_00.png,boss=work/boss/frame_00.png"
+
+# 7. Export 256-color sprite sheet + Cocos .plist/.meta + anim_manifest.json
+python skills/2d-sprite-anim-forge/scripts/sprite_forge.py export work/locked/ dist/hero_walk/ hero_walk \
+  --fps 10 --loop cycle --anchor bottom-center --quantize --plist --meta dist/hero_walk/hero_walk.plist.meta
 ```
 
 ---
